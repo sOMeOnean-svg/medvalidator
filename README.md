@@ -17,7 +17,17 @@
 | `scripts/show_layers.py` | показывает слои и проверяет направление зависимостей |
 | `tests/` | автотесты |
 
-## Команды
+## Запуск в Docker (нужен Docker Desktop)
+```
+cp .env.example .env              # затем задайте DB_PASSWORD в .env
+docker compose up -d --build      # приложение и PostgreSQL
+docker compose ps                 # db должна быть healthy
+docker compose run --rm --no-deps app pytest -v
+docker compose down               # остановить (данные в томе сохраняются)
+docker compose down -v            # остановить и удалить данные базы
+```
+
+## Команды без Docker
 ```
 pip install -r requirements.txt
 python scripts/show_layers.py
