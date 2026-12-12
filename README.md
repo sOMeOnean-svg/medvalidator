@@ -27,6 +27,17 @@ docker compose down               # остановить (данные в том
 docker compose down -v            # остановить и удалить данные базы
 ```
 
+## База данных (PostgreSQL, миграции Alembic)
+```
+docker compose up -d db
+docker compose run --rm app alembic upgrade head          # создать схему (повторный запуск безопасен)
+docker compose exec db psql -U medvalidator -d medvalidator -c "\dt"
+docker compose exec db psql -U medvalidator -d medvalidator -f /sql/demo_data.sql
+docker compose exec db psql -U medvalidator -d medvalidator -f /sql/queries.sql
+docker compose run --rm -e RUN_DB_TESTS=1 app pytest -v   # тесты вместе с базой
+```
+Схема и ER-диаграмма: `docs/er.md`, `docs/er.png`. Запросы для отчёта: `db/queries.sql`.
+
 ## Команды без Docker
 ```
 pip install -r requirements.txt

@@ -1,2 +1,5 @@
+SQLAlchemy==2.0.44
+alembic==1.17.0
+psycopg2-binary==2.9.11
 pytest==9.1.1
 flake8==7.4.1
