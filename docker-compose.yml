@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${DB_NAME:-medvalidator}
+      POSTGRES_USER: ${DB_USER:-medvalidator}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+    ports:
+      - "5432:5432"            # чтобы подключаться из PyCharm (Database); если порт занят: "15432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DB_HOST: db              # имя сервиса = имя хоста внутри сети compose
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-medvalidator}
+      DB_USER: ${DB_USER:-medvalidator}
+      DB_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
