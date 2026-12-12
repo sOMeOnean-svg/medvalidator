@@ -1,1 +1,19 @@
-# соответствие колонок Excel и полей модели (заполнится позже)
+# Соответствие заголовков колонок Excel полям модели. Заголовки можно менять без правки кода.
+patient:
+  sheet: Пациент
+  columns:
+    patient_id: Идентификатор
+    last_name: Фамилия
+    first_name: Имя
+    birth_date: Дата рождения
+    gender: Пол
+observation:
+  sheet: Наблюдение
+  columns:
+    observation_id: Номер
+    patient_id: Идентификатор пациента
+    loinc_code: Код LOINC
+    value: Значение
+    unit: Единицы
+    effective_at: Дата и время
+    status: Статус
