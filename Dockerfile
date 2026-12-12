@@ -13,7 +13,8 @@ COPY src ./src
 COPY config ./config
 COPY scripts ./scripts
 COPY tests ./tests
-COPY pytest.ini README.md ./
+COPY migrations ./migrations
+COPY alembic.ini pytest.ini README.md ./
 
 # До методички 5 приложение не слушает порт: контейнер просто остаётся запущенным,
 # команды выполняются через docker compose run / exec. В методичке 5 здесь будет запуск uvicorn.

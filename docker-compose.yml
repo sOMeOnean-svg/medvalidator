@@ -9,6 +9,7 @@ services:
       - "5432:5432"            # чтобы подключаться из PyCharm (Database); если порт занят: "15432:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
+      - ./db:/sql:ro           # SQL-файлы проекта видны в контейнере: psql -f /sql/queries.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
