@@ -7,6 +7,8 @@
 |---|---|---|---|
 | valid/oru_r01.hl7 | accepted | - |  |
 | valid/oru_r01_boundary.hl7 | accepted | - |  |
+| valid/oru_r01_with_time.hl7 | accepted | - |  |
+| valid/oru_r01_latin1.hl7 | accepted | - |  |
 | valid/patient.json | accepted | - |  |
 | valid/observation.json | accepted | - |  |
 | valid/bundle.json | accepted | - |  |
@@ -30,6 +32,9 @@
 | invalid/hl7_pulse_19.hl7 | rejected | RNG-002 |  |
 | invalid/hl7_systolic_below_diastolic.hl7 | rejected | RNG-003 |  |
 | invalid/hl7_duplicate_id.hl7 | rejected | CON-001 | после valid/oru_r01.hl7 |
+| invalid/hl7_effective_in_future.hl7 | rejected | RNG-004 |  |
+| invalid/hl7_bad_effective_format.hl7 | rejected | FMT-003 |  |
+| invalid/hl7_declared_latin1_actual_utf8.hl7 | rejected | ENC-002 |  |
 | invalid/hl7_not_utf8.hl7 | rejected | ENC-001 |  |
 | invalid/hl7_charset_mismatch.hl7 | rejected | ENC-002 |  |
 | invalid/hl7_mojibake.hl7 | rejected | ENC-003 |  |
@@ -48,6 +53,8 @@
 | invalid/fhir_glucose_too_high.json | rejected | RNG-002 |  |
 | invalid/fhir_wrong_unit.json | rejected | REF-003 |  |
 | invalid/fhir_bundle_unknown_subject.json | rejected | CON-002 |  |
+| invalid/fhir_effective_in_future.json | rejected | RNG-004 |  |
+| invalid/fhir_bad_effective_format.json | rejected | FMT-003 |  |
 | invalid/fhir_not_utf8.json | rejected | ENC-001 |  |
 | invalid/fhir_utf16.json | rejected | ENC-001 |  |
 | invalid/fhir_broken.json | rejected | PRS-003 |  |

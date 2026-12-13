@@ -35,7 +35,7 @@ def test_sample(case):
 
 def test_valid_samples_have_no_errors_and_no_warnings():
     valid = [c for c in CASES if c["file"].startswith("valid/")]
-    assert len(valid) == 5
+    assert len(valid) == 7
     for case in valid:
         assert run(case["file"]).issues == ()
 

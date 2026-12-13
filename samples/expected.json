@@ -12,6 +12,18 @@
   "after": null
  },
  {
+  "file": "valid/oru_r01_with_time.hl7",
+  "status": "accepted",
+  "codes": [],
+  "after": null
+ },
+ {
+  "file": "valid/oru_r01_latin1.hl7",
+  "status": "accepted",
+  "codes": [],
+  "after": null
+ },
+ {
   "file": "valid/patient.json",
   "status": "accepted",
   "codes": [],
@@ -190,6 +202,30 @@
   "after": "valid/oru_r01.hl7"
  },
  {
+  "file": "invalid/hl7_effective_in_future.hl7",
+  "status": "rejected",
+  "codes": [
+   "RNG-004"
+  ],
+  "after": null
+ },
+ {
+  "file": "invalid/hl7_bad_effective_format.hl7",
+  "status": "rejected",
+  "codes": [
+   "FMT-003"
+  ],
+  "after": null
+ },
+ {
+  "file": "invalid/hl7_declared_latin1_actual_utf8.hl7",
+  "status": "rejected",
+  "codes": [
+   "ENC-002"
+  ],
+  "after": null
+ },
+ {
   "file": "invalid/hl7_not_utf8.hl7",
   "status": "rejected",
   "codes": [
@@ -331,6 +367,22 @@
   "status": "rejected",
   "codes": [
    "CON-002"
+  ],
+  "after": null
+ },
+ {
+  "file": "invalid/fhir_effective_in_future.json",
+  "status": "rejected",
+  "codes": [
+   "RNG-004"
+  ],
+  "after": null
+ },
+ {
+  "file": "invalid/fhir_bad_effective_format.json",
+  "status": "rejected",
+  "codes": [
+   "FMT-003"
   ],
   "after": null
  },

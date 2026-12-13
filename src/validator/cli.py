@@ -29,8 +29,8 @@ def _check_file(path, source, repo, config, out):
     outcome = process_message(Path(path).read_bytes(), source, repo, parse_message, ALL_RULES, config)
     check = outcome.check
     errors = sum(1 for i in check.issues if i.level == Level.ERROR)
-    out("%s: %s (ошибок: %s, предупреждений: %s)" % (Path(path).name, STATUS_TEXT[check.status.value], errors,
-                                                    len(check.issues) - errors))
+    title = "%s: %s (ошибок: %s, предупреждений: %s)"
+    out(title % (Path(path).name, STATUS_TEXT[check.status.value], errors, len(check.issues) - errors))
     for issue in check.issues:
         out("  [%s] %s %s: %s" % ("E" if issue.level == Level.ERROR else "W", issue.code, issue.path, issue.message))
     if outcome.storage_error:

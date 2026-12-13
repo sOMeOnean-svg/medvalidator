@@ -1,5 +1,7 @@
 # medvalidator
 
+![CI](https://github.com/sOMeOnean-svg/medvalidator/actions/workflows/ci.yml/badge.svg)
+
 Валидатор медицинских данных: принимает сообщения HL7 v2 (ORU^R01) и ресурсы FHIR R4 (Patient, Observation, Bundle),
 проверяет обязательные поля, диапазоны значений и кодировки, сохраняет результат в PostgreSQL и формирует отчёты.
 1С - рабочее место пользователя (результаты проверки, справочник пациентов). Все данные вымышленные.
@@ -62,6 +64,18 @@ docker compose exec db psql -U medvalidator -d medvalidator -f /sql/queries.sql
 docker compose run --rm -e RUN_DB_TESTS=1 app pytest -v   # тесты вместе с базой
 ```
 Схема и ER-диаграмма: `docs/er.md`, `docs/er.png`. Запросы для отчёта: `db/queries.sql`.
+
+## Обмен с 1С
+Через папку `exchange/` (CSV, `;`, UTF-8): `import1c` загружает справочник пациентов, `export1c` выгружает результаты проверки.
+Формат: `docs/1c_exchange.md`, обработка 1С: `onec/README.md`, эмулятор: `scripts/emulate_1c.py`.
+
+## Тесты и стиль
+```
+pytest -v                                            # локально (тесты с базой пропускаются)
+docker compose run --rm -e RUN_DB_TESTS=1 app pytest -v   # вместе с базой
+flake8 src scripts tests migrations
+```
+CI (GitHub Actions): flake8, pytest с PostgreSQL, сборка Docker-образа. Чек-лист сдачи: `docs/checklist.md`.
 
 ## Команды без Docker
 ```

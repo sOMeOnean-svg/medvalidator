@@ -18,13 +18,14 @@ CASES = []
 
 
 def hl7(msg_id="MSG0001", charset="UNICODE UTF-8", name="Иванов^Пётр", pid3="P001^^^HOSP", birth="19800512",
-        sex="M", obx=OBX_OK, obr=True, status="F", msg_type="ORU^R01"):
+        sex="M", obx=OBX_OK, obr=True, status="F", msg_type="ORU^R01", effective=""):
     lines = ["MSH|^~\\&|LAB|CITY_HOSP|EMR|HOSP|20261212100000||%s|%s|P|2.5||||||%s" % (msg_type, msg_id, charset),
              "PID|1||%s||%s||%s|%s" % (pid3, name, birth, sex)]
     if obr:
         lines.append("OBR|1|||8867-4^Heart rate^LN")
     for i, (code, label, value, unit) in enumerate(obx, 1):
-        lines.append("OBX|%s|NM|%s^%s^LN||%s|%s|||||%s" % (i, code, label, value, unit, status))
+        tail = "|||%s" % effective if effective else ""
+        lines.append("OBX|%s|NM|%s^%s^LN||%s|%s|||||%s%s" % (i, code, label, value, unit, status, tail))
     return "\r".join(lines) + "\r"
 
 
@@ -34,10 +35,10 @@ def patient(pid="P001", family="Иванов", given="Пётр", birth="1980-05-
 
 
 def observation(oid="OBS001", code="8867-4", display="Heart rate", value=72, unit="/min", status="final",
-                subject="Patient/P001"):
+                subject="Patient/P001", effective="2026-12-12T10:00:00Z"):
     return {"resourceType": "Observation", "id": oid, "status": status,
             "code": {"coding": [{"system": "http://loinc.org", "code": code, "display": display}]},
-            "subject": {"reference": subject}, "effectiveDateTime": "2026-12-12T10:00:00Z",
+            "subject": {"reference": subject}, "effectiveDateTime": effective,
             "valueQuantity": {"value": value, "unit": unit, "system": "http://unitsofmeasure.org", "code": unit}}
 
 
@@ -59,11 +60,13 @@ def add(rel, data, status, codes=(), after=None):
 def build():
     A, W, R = "accepted", "accepted_with_warnings", "rejected"
     add("valid/oru_r01.hl7", hl7(), A)
-    add("valid/oru_r01_boundary.hl7", hl7(obx=OBX_EDGE), A)
+    add("valid/oru_r01_boundary.hl7", hl7(msg_id="MSG0002", obx=OBX_EDGE), A)
+    add("valid/oru_r01_with_time.hl7", hl7(msg_id="MSG0003", effective="20261212100000"), A)
+    add("valid/oru_r01_latin1.hl7", hl7(msg_id="MSG0004", charset="8859/1", name="Müller^Jürgen").encode("latin-1"), A)
     add("valid/patient.json", dump(patient()), A)
     add("valid/observation.json", dump(observation()), A)
-    add("valid/bundle.json", dump(bundle(patient(), observation(), observation("OBS002", "8310-5", "Body temp", 36.6,
-                                                                              "Cel"))), A)
+    temperature = observation("OBS002", "8310-5", "Body temp", 36.6, "Cel")
+    add("valid/bundle.json", dump(bundle(patient(), observation(), temperature)), A)
     # HL7: обязательные поля
     add("invalid/hl7_no_message_id.hl7", hl7(msg_id=""), R, ["REQ-001"])
     add("invalid/hl7_no_patient_id.hl7", hl7(pid3=""), R, ["REQ-003"])
@@ -88,6 +91,9 @@ def build():
         hl7(obx=(("8480-6", "Systolic BP", "80", "mm[Hg]"), ("8462-4", "Diastolic BP", "120", "mm[Hg]"))),
         R, ["RNG-003"])
     add("invalid/hl7_duplicate_id.hl7", hl7(), R, ["CON-001"], after="valid/oru_r01.hl7")
+    add("invalid/hl7_effective_in_future.hl7", hl7(effective="20991231120000"), R, ["RNG-004"])
+    add("invalid/hl7_bad_effective_format.hl7", hl7(effective="12.12.2026"), R, ["FMT-003"])
+    add("invalid/hl7_declared_latin1_actual_utf8.hl7", hl7(charset="8859/1"), R, ["ENC-002"])
     # HL7: кодировки
     add("invalid/hl7_not_utf8.hl7", hl7().encode("cp1251"), R, ["ENC-001"])
     add("invalid/hl7_charset_mismatch.hl7", hl7(charset="ASCII"), R, ["ENC-002"])
@@ -115,6 +121,9 @@ def build():
     add("invalid/fhir_wrong_unit.json", dump(observation("OBS004", "15074-8", "Glucose", 5, "mg/dL")), R, ["REF-003"])
     add("invalid/fhir_bundle_unknown_subject.json",
         dump(bundle(patient(), observation(subject="Patient/P999"))), R, ["CON-002"])
+    add("invalid/fhir_effective_in_future.json", dump(observation("OBS005", effective="2099-12-31T12:00:00Z")),
+        R, ["RNG-004"])
+    add("invalid/fhir_bad_effective_format.json", dump(observation("OBS006", effective="вчера")), R, ["FMT-003"])
     add("invalid/fhir_not_utf8.json", dump(patient()).encode("cp1251"), R, ["ENC-001"])
     add("invalid/fhir_utf16.json", dump(patient()).encode("utf-16"), R, ["ENC-001"])
     add("invalid/fhir_broken.json", '{"resourceType": "Patient", "id": ', R, ["PRS-003"])

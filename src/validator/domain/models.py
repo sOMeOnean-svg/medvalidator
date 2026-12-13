@@ -54,6 +54,7 @@ class ObservationData:
     unit: Item
     status: Item
     subject: Item
+    effective: Item = Item("OBX-14")     # дата и время показателя (необязательное поле)
 
 
 @dataclass(frozen=True)

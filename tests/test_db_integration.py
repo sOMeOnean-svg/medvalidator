@@ -27,7 +27,7 @@ def engine():
 
 def test_rules_are_seeded(engine):
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT COUNT(*) FROM validation_rule")).scalar() == 35
+        assert conn.execute(text("SELECT COUNT(*) FROM validation_rule")).scalar() == 37
         assert conn.execute(text("SELECT level FROM validation_rule WHERE code = 'WRN-001'")).scalar() == "warning"
 
 

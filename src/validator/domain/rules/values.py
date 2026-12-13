@@ -1,7 +1,7 @@
 """Форматы (FMT), справочники (REF) и диапазоны (RNG)."""
 from datetime import datetime, timezone
 
-from validator.domain.rules.common import empty, error, parse_date, to_number, warning
+from validator.domain.rules.common import empty, error, parse_date, parse_datetime, to_number, warning
 
 GENDERS = {"hl7": {"M", "F", "O", "U"}, "fhir": {"male", "female", "other", "unknown"}}
 STATUSES = {"hl7": {"F", "P", "C", "X", "R"},
@@ -41,6 +41,22 @@ def check_references(message, ctx):
         if not empty(o.status) and o.status.value not in STATUSES[message.fmt]:
             issues.append(error("REF-004", o.status.path, "недопустимый статус показателя",
                                 "Допустимо: %s." % ", ".join(sorted(STATUSES[message.fmt]))))
+    return issues
+
+
+def check_observation_dates(message, ctx):
+    """FMT-003 и RNG-004: необязательная дата и время показателя (OBX-14 или effectiveDateTime)."""
+    issues = []
+    for o in message.observations:
+        if empty(o.effective):
+            continue
+        moment = parse_datetime(o.effective.value, message.fmt)
+        if moment is None:
+            issues.append(error("FMT-003", o.effective.path, "неверный формат даты и времени показателя",
+                                "HL7: ГГГГММДДЧЧММСС, FHIR: ГГГГ-ММ-ДДTЧЧ:ММ:СС+ЗЗ:ЗЗ."))
+        elif moment > ctx.now + ctx.config.future_tolerance:
+            issues.append(error("RNG-004", o.effective.path, "дата и время показателя в будущем",
+                                "Измерение не может быть сделано позже текущего момента."))
     return issues
 
 

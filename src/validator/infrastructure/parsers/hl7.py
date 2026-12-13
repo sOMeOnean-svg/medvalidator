@@ -42,7 +42,15 @@ def _decode(data, declared, issues):
     """Возвращает текст или None, если дальше разбирать нельзя (ENC-001)."""
     key = declared.upper()
     if key == "8859/1":
-        return data.decode("latin-1")
+        if data.isascii():
+            return data.decode("latin-1")
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return data.decode("latin-1")
+        issues.append(_err("ENC-002", "MSH-18", "заявлена кодировка 8859/1, но данные в UTF-8",
+                           "Укажите в MSH-18 UNICODE UTF-8 или сохраните текст в Latin-1."))
+        return text
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -95,7 +103,7 @@ def parse_hl7(data, source=""):
         observations.append(ObservationData(
             code=_item("OBX[%s]-3" % i, _comp(_field(obx, 3), 1)), value=_item("OBX[%s]-5" % i, _field(obx, 5)),
             unit=_item("OBX[%s]-6" % i, _field(obx, 6)), status=_item("OBX[%s]-11" % i, _field(obx, 11)),
-            subject=_item("PID-3", patient_id)))
+            subject=_item("PID-3", patient_id), effective=_item("OBX[%s]-14" % i, _field(obx, 14))))
     origin = source or "/".join(v for v in (_field(msh, 3).strip(), _field(msh, 4).strip()) if v)
     message = Message(fmt="hl7", source=origin or "unknown", message_id=_item("MSH-10", _field(msh, 10)),
                       message_type=_item("MSH-9", msg_type), charset=_item("MSH-18", _declared_charset(data)),

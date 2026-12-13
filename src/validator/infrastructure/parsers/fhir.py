@@ -47,7 +47,8 @@ def _observation(res):
         value=Item("Observation.valueQuantity.value", _text(quantity.get("value"))),
         unit=Item("Observation.valueQuantity.unit", _text(quantity.get("unit"))),
         status=Item("Observation.status", _text(res.get("status"))),
-        subject=Item("Observation.subject", _text(_dict(res.get("subject")).get("reference"))))
+        subject=Item("Observation.subject", _text(_dict(res.get("subject")).get("reference"))),
+        effective=Item("Observation.effectiveDateTime", _text(res.get("effectiveDateTime"))))
 
 
 def parse_fhir(data, source=""):

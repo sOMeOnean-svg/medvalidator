@@ -23,8 +23,8 @@ def test_file_command_reports_status_and_issues():
 def test_folder_command_processes_every_file_and_saves_all():
     repo = InMemoryRepository()
     code, lines = run(["folder", str(ROOT / "samples" / "valid")], repo)
-    assert code == 0 and len(repo.messages) == 5
-    assert lines[-1].startswith("обработано: 5, принято: ")
+    assert code == 0 and len(repo.messages) == 7
+    assert lines[-1] == "обработано: 7, принято: 7, с предупреждениями: 0, отклонено: 0"
 
 
 def test_missing_file_gives_exit_code_2():

@@ -20,6 +20,20 @@ def test_hl7_fields_and_paths():
     obs = msg.observations[0]
     assert (obs.value.path, obs.value.value, obs.unit.value, obs.status.value) == ("OBX[1]-5", "72", "/min", "F")
     assert len(msg.observations) == 4
+    assert (obs.effective.path, obs.effective.value) == ("OBX[1]-14", "")
+
+
+def test_effective_time_is_read_in_both_formats():
+    hl7 = parse_message(read("valid/oru_r01_with_time.hl7")).message
+    assert (hl7.observations[0].effective.path, hl7.observations[0].effective.value) == ("OBX[1]-14", "20261212100000")
+    fhir = parse_message(read("valid/observation.json")).message
+    assert fhir.observations[0].effective.value == "2026-12-12T10:00:00Z"
+    assert fhir.observations[0].effective.path == "Observation.effectiveDateTime"
+
+
+def test_latin1_message_is_decoded_correctly():
+    result = parse_message(read("valid/oru_r01_latin1.hl7"))
+    assert result.issues == () and result.message.patients[0].family.value == "Müller"
 
 
 def test_source_parameter_overrides_msh():

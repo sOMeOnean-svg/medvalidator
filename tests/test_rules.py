@@ -13,7 +13,7 @@ from validator.domain.rules.consistency import (check_duplicate_message, check_s
 from validator.domain.rules.encoding import (check_encoding_declared, check_name_scripts, check_text_integrity,
                                              looks_like_mojibake)
 from validator.domain.rules.required import check_required
-from validator.domain.rules.values import check_formats, check_ranges, check_references
+from validator.domain.rules.values import check_formats, check_observation_dates, check_ranges, check_references
 from validator.infrastructure.config_loader import load_config
 
 CONFIG = load_config(Path(__file__).resolve().parent.parent / "config" / "ranges.yaml")
@@ -156,6 +156,29 @@ def test_systolic_must_exceed_diastolic(top, low, ok):
 
 def test_systolic_alone_is_not_compared():
     assert codes(check_ranges, msg(observations=[obs(code=item("8480-6"), value=item("120"))])) == []
+
+
+@pytest.mark.parametrize("fmt,value,code", [
+    ("hl7", "20261212120500", None),             # ровно now + 5 минут: допустимо
+    ("hl7", "20261212120501", "RNG-004"),        # на секунду позже допуска
+    ("hl7", "20261212130500+0100", None),        # часовой пояс учитывается: 12:05 UTC
+    ("hl7", "20261212130501+0100", "RNG-004"),
+    ("hl7", "20261212", None),                   # только дата
+    ("hl7", "12.12.2026", "FMT-003"),
+    ("hl7", "20261340120000", "FMT-003"),        # такого месяца нет
+    ("fhir", "2026-12-12T12:05:00Z", None),
+    ("fhir", "2026-12-12T12:05:01Z", "RNG-004"),
+    ("fhir", "2026-12-12T13:05:00+01:00", None),
+    ("fhir", "2026-12-12", None),
+    ("fhir", "вчера", "FMT-003"),
+])
+def test_observation_date(fmt, value, code):
+    message = msg(fmt=fmt, observations=[obs(effective=item(value))])
+    assert codes(check_observation_dates, message) == ([code] if code else [])
+
+
+def test_observation_date_is_optional():
+    assert codes(check_observation_dates, msg(observations=[obs(effective=item(""))])) == []
 
 
 # --- CON, WRN
