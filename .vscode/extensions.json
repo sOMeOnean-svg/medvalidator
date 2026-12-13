@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.flake8",
+    "ms-azuretools.vscode-docker",
+    "github.vscode-pull-request-github",
+    "redhat.vscode-yaml"
+  ]
+}

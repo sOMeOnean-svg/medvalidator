@@ -3,37 +3,42 @@
 ## Поток данных
 ```mermaid
 flowchart LR
-    A[1С: выбор Excel] -->|POST /validate-excel| B[api]
+    A[1С / файл / папка / HTTP] -->|HL7 или FHIR| B[api]
     B --> C[application: сценарий проверки]
-    C --> D[infrastructure: парсер Excel]
-    D -->|записи Record| C
-    C --> E[domain: движок и правила]
-    E -->|список Issue| C
+    C --> D[infrastructure: парсер HL7 / FHIR]
+    D -->|Message| C
+    C --> E[domain: правила и движок]
+    E -->|Issue, статус| C
     C --> F[infrastructure: репозиторий PostgreSQL]
-    C -->|run_id, ошибки| B
+    C --> G[infrastructure: отчёты и CSV]
+    C -->|статус и ошибки| B
     B -->|JSON| A
 ```
 
 ## Слои
 | Слой | Папка | Содержимое | Зависит от |
 |------|-------|------------|------------|
-| domain | `src/validator/domain/` | `Record`, `Issue`, правила, движок | никого |
-| application | `src/validator/application/` | сценарии: проверить файл, показать прогон, история | domain |
-| infrastructure | `src/validator/infrastructure/` | парсеры, репозитории, БД, отчёты | domain, application |
+| domain | `src/validator/domain/` | `Message`, `Issue`, `Context`, правила, движок | никого |
+| application | `src/validator/application/` | сценарии: проверить сообщение, отчёт за период, справочник пациентов | domain |
+| infrastructure | `src/validator/infrastructure/` | парсеры HL7 и FHIR, чтение настроек, репозиторий, отчёты | domain, application |
 | api | `src/validator/api/` | маршруты FastAPI | application, domain |
 
-Точка сборки (`src/validator/main.py`, появится в методичке 5) соединяет настройки, БД и API.
-Проверка направления зависимостей: `python scripts/show_layers.py`, она же в тесте `tests/test_layers.py`.
+Новое правило добавляется функцией `(message, ctx) -> [Issue]` в список правил: остальные слои не меняются.
+Диапазоны и единицы живут в `config/ranges.yaml`.
 
-## Внешние интерфейсы
+## Интерфейсы (план)
 | Метод | Путь | Назначение |
 |-------|------|------------|
-| POST | `/validate-excel` | проверить Excel, вернуть `run_id` и ошибки |
-| GET | `/runs/{id}` | результат прогона |
-| GET | `/runs` | история прогонов |
-| GET | `/health` | проверка работы сервиса |
+| POST | `/validate` | проверить HL7 или FHIR (тело запроса, параметр `source`) |
+| GET | `/messages/{id}` | результат проверки сообщения |
+| GET | `/reports/summary` | сводка за период: проверено, отклонено, частые ошибки, по источникам |
+| GET | `/reports/summary.csv` | то же в CSV |
+| POST | `/patients/import` | справочник пациентов из 1С |
+| GET | `/health` | проверка работы |
+
+Папка с сообщениями загружается командой `python -m validator.cli folder <путь>`.
 
 ## Решения
-- Свои правила на чистых функциях, без `hl7apy` и `fhir.resources`: проще тестировать и объяснять.
-- Входные имена колонок заданы в `config/mapping.yaml`, а не в коде.
-- Хранилище: PostgreSQL (основной режим), миграции Alembic; SQLite как запасной вариант без Docker.
+- Парсеры работают с байтами, чтобы находить ошибки кодировки.
+- Свои правила на чистых функциях без `hl7apy` и `fhir.resources`: проще тестировать и объяснять.
+- СУБД PostgreSQL (обоснование в записке), миграции Alembic.

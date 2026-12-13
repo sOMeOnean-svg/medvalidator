@@ -1,0 +1,81 @@
+{
+  "resourceType": "Bundle",
+  "id": "BND001",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "P001",
+        "identifier": [
+          {
+            "system": "urn:hosp:patient",
+            "value": "P001"
+          }
+        ],
+        "name": [
+          {
+            "family": "Иванов",
+            "given": [
+              "Пётр"
+            ]
+          }
+        ],
+        "birthDate": "1980-05-12",
+        "gender": "male"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "OBS001",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8867-4",
+              "display": "Heart rate"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/P001"
+        },
+        "effectiveDateTime": "2026-12-12T10:00:00Z",
+        "valueQuantity": {
+          "value": 72,
+          "unit": "/min",
+          "system": "http://unitsofmeasure.org",
+          "code": "/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "OBS002",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8310-5",
+              "display": "Body temp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/P001"
+        },
+        "effectiveDateTime": "2026-12-12T10:00:00Z",
+        "valueQuantity": {
+          "value": 36.6,
+          "unit": "Cel",
+          "system": "http://unitsofmeasure.org",
+          "code": "Cel"
+        }
+      }
+    }
+  ]
+}
