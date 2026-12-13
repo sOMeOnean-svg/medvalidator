@@ -1,0 +1,19 @@
+{
+  "resourceType": "Patient",
+  "id": "P001",
+  "identifier": [
+    {
+      "system": "urn:hosp:patient",
+      "value": "P001"
+    }
+  ],
+  "name": [
+    {
+      "family": "Иванов",
+      "given": [
+        "Пётр"
+      ]
+    }
+  ],
+  "birthDate": "1980-05-12"
+}

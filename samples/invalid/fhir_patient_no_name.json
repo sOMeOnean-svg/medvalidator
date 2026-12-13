@@ -1,0 +1,12 @@
+{
+  "resourceType": "Patient",
+  "id": "P001",
+  "identifier": [
+    {
+      "system": "urn:hosp:patient",
+      "value": "P001"
+    }
+  ],
+  "birthDate": "1980-05-12",
+  "gender": "male"
+}

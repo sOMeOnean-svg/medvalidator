@@ -13,6 +13,7 @@ COPY src ./src
 COPY config ./config
 COPY scripts ./scripts
 COPY tests ./tests
+COPY samples ./samples
 COPY migrations ./migrations
 COPY alembic.ini pytest.ini README.md ./
 
