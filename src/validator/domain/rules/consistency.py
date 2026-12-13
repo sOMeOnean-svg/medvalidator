@@ -20,11 +20,11 @@ def check_subject_exists(message, ctx):
     """CON-002: в Bundle показатель должен ссылаться на пациента из этого Bundle или справочника 1С."""
     if message.fmt != "fhir" or not message.in_bundle:
         return []
-    known = _patient_ids(message) | set(ctx.known_patients)
+    in_bundle = _patient_ids(message)
     issues = []
     for o in message.observations:
         ref = o.subject.value.split("/")[-1]
-        if ref and ref not in known:
+        if ref and ref not in in_bundle and ref not in ctx.known_patients:
             issues.append(error("CON-002", o.subject.path, "пациент из ссылки не найден",
                                 "Пациента нет ни в Bundle, ни в справочнике 1С."))
     return issues

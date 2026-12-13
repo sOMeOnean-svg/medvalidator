@@ -17,6 +17,6 @@ COPY samples ./samples
 COPY migrations ./migrations
 COPY alembic.ini pytest.ini README.md ./
 
-# До методички 5 приложение не слушает порт: контейнер просто остаётся запущенным,
-# команды выполняются через docker compose run / exec. В методичке 5 здесь будет запуск uvicorn.
-CMD ["sleep", "infinity"]
+# HTTP-сервис; в docker-compose перед запуском применяются миграции (alembic upgrade head)
+EXPOSE 8000
+CMD ["uvicorn", "validator.main:app", "--host", "0.0.0.0", "--port", "8000"]

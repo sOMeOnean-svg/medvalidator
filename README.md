@@ -1,7 +1,7 @@
 # medvalidator
 
 Валидатор медицинских данных: принимает сообщения HL7 v2 (ORU^R01) и ресурсы FHIR R4 (Patient, Observation, Bundle),
-проверяет обязательные поля, диапазоны значений и кодировки, сохраняет результат и формирует отчёты.
+проверяет обязательные поля, диапазоны значений и кодировки, сохраняет результат в PostgreSQL и формирует отчёты.
 1С - рабочее место пользователя (результаты проверки, справочник пациентов). Все данные вымышленные.
 
 Состояние: идёт пошаговая разработка по методичкам (каждая методичка = один коммит в `main`).
@@ -11,7 +11,7 @@
 |------|------------|
 | `src/validator/domain/` | модели, правила, движок проверки (без БД и сети) |
 | `src/validator/application/` | сценарии: проверить файл, показать прогон |
-| `src/validator/infrastructure/` | парсеры HL7 и FHIR, репозитории, база, отчёты |
+| `src/validator/infrastructure/` | парсеры HL7 и FHIR, репозитории (PostgreSQL, память), база |
 | `src/validator/api/` | HTTP-интерфейс (FastAPI) |
 | `config/ranges.yaml` | допустимые диапазоны и единицы показателей, лимиты |
 | `samples/` | примеры верных и невалидных сообщений, `samples/README.md` |
@@ -20,6 +20,29 @@
 | `tests/` | автотесты |
 
 ## Запуск в Docker (нужен Docker Desktop)
+```
+cp .env.example .env                  # затем задайте DB_PASSWORD в .env
+docker compose up -d --build          # PostgreSQL + миграции + HTTP-сервис на порту 8000
+docker compose ps                     # db должна быть healthy
+```
+Документация API: http://localhost:8000/docs
+
+## Использование
+HTTP (PowerShell; `curl.exe`, не `curl`):
+```
+curl.exe -X POST --data-binary "@samples/valid/oru_r01.hl7" "http://localhost:8000/validate?source=lab"
+curl.exe "http://localhost:8000/messages/1"
+curl.exe "http://localhost:8000/reports/summary"
+curl.exe -o summary.csv "http://localhost:8000/reports/summary.csv"
+curl.exe -X POST --data-binary "@patients.csv" "http://localhost:8000/patients/import"
+```
+Консоль (внутри контейнера):
+```
+docker compose exec app python -m validator.cli file samples/valid/oru_r01.hl7
+docker compose exec app python -m validator.cli folder samples/valid
+docker compose exec app python -m validator.cli report --csv summary.csv
+```
+Остальные команды Docker:
 ```
 cp .env.example .env              # затем задайте DB_PASSWORD в .env
 docker compose up -d --build      # приложение и PostgreSQL

@@ -1,48 +1,52 @@
 # ER-диаграмма базы данных
 
-Схема создаётся миграцией `migrations/versions/0001_initial.py` (Alembic). Картинка: `docs/er.png`.
+Схема создаётся миграциями Alembic (`migrations/versions/0001_initial.py`, `0002_messages.py`). Картинка: `docs/er.png`.
 
 ```mermaid
 erDiagram
-    validation_run ||--o{ validation_error : "содержит"
+    message ||--o{ validation_error : "содержит"
     validation_rule ||--o{ validation_error : "нарушено правило"
 
-    validation_run {
+    message {
         bigint id PK
-        varchar file_name
-        timestamptz created_at
-        int patient_rows
-        int observation_rows
-        int error_count
+        varchar source
+        varchar fmt
+        varchar control_id
+        varchar status
+        timestamptz received_at
     }
     validation_error {
         bigint id PK
-        bigint run_id FK
+        bigint message_pk FK
         varchar rule_code FK
-        varchar sheet
-        int row_num
-        varchar column_name
+        varchar level
+        varchar path
         varchar message
+        varchar explanation
     }
     validation_rule {
         varchar code PK
         varchar group_name
+        varchar level
         varchar description
     }
-    observation_ref {
-        varchar loinc_code PK
-        varchar name
-        varchar unit
-        numeric min_value
-        numeric max_value
+    patient_directory {
+        varchar patient_id PK
+        varchar family
+        varchar given
+        varchar birth_date
+        varchar gender
+        timestamptz updated_at
     }
 ```
 
 | Таблица | Назначение |
 |---------|------------|
-| `validation_run` | один прогон проверки (загруженный файл) |
-| `validation_error` | найденные ошибки с причиной: лист, строка, колонка, код правила, сообщение |
-| `validation_rule` | справочник правил, естественный ключ `code` |
-| `observation_ref` | справочник наблюдений: LOINC, единицы, диапазон (связь логическая: по коду из проверяемых данных) |
+| `message` | каждое проверенное сообщение: источник, формат, номер (MSH-10 или id FHIR), статус, время |
+| `validation_error` | проблемы сообщения: код правила, уровень (error/warning), путь к полю, сообщение, пояснение |
+| `validation_rule` | справочник правил (35 кодов), уровень по умолчанию |
+| `patient_directory` | справочник пациентов из 1С (связь логическая: по идентификатору пациента) |
 
-Удаление прогона удаляет его ошибки (`ON DELETE CASCADE`). Неизвестный код правила в ошибке запрещён внешним ключом.
+- Удаление сообщения удаляет его проблемы (`ON DELETE CASCADE`), неизвестный код правила запрещён внешним ключом.
+- Диапазоны показателей хранятся не в базе, а в `config/ranges.yaml`.
+- В таблицах нет фамилий и дат рождения из проверяемых сообщений; персональные данные есть только в справочнике из 1С.
