@@ -77,11 +77,12 @@ class SqlRepository:
 
     @_guarded
     def issues_between(self, start, end):
-        stmt = (select(ValidationErrorRow.message_pk, ValidationErrorRow.rule_code, ValidationErrorRow.level)
+        stmt = (select(ValidationErrorRow.message_pk, ValidationErrorRow.rule_code, ValidationErrorRow.level,
+                       ValidationErrorRow.path, ValidationErrorRow.message, ValidationErrorRow.explanation)
                 .join(MessageRow, MessageRow.id == ValidationErrorRow.message_pk)
                 .where(MessageRow.received_at >= start, MessageRow.received_at < end))
         with Session(self.engine) as session:
-            return [StoredIssue(pk, code, level) for pk, code, level in session.execute(stmt)]
+            return [StoredIssue(*row) for row in session.execute(stmt)]
 
     @_guarded
     def get_message(self, message_pk):

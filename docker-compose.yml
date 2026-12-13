@@ -26,6 +26,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
     ports:
       - "8000:8000"
+    volumes:
+      - ./exchange:/srv/exchange   # папка обмена с 1С видна и на компьютере, и в контейнере
     command: ["sh", "-c", "alembic upgrade head && uvicorn validator.main:app --host 0.0.0.0 --port 8000"]
     depends_on:
       db:
