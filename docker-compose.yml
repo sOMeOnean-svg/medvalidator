@@ -24,6 +24,9 @@ services:
       DB_NAME: ${DB_NAME:-medvalidator}
       DB_USER: ${DB_USER:-medvalidator}
       DB_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+    ports:
+      - "8000:8000"
+    command: ["sh", "-c", "alembic upgrade head && uvicorn validator.main:app --host 0.0.0.0 --port 8000"]
     depends_on:
       db:
         condition: service_healthy
