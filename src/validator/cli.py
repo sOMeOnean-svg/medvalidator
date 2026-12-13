@@ -1,10 +1,13 @@
-"""Консольный интерфейс: python -m validator.cli file|folder|report|patients ...
+"""Консольный интерфейс: python -m validator.cli file|folder|report|patients|import1c|export1c ...
 
 file ПУТЬ [--source ИМЯ]   проверить один файл (HL7 или FHIR JSON)
 folder ПАПКА               проверить все файлы .hl7, .json, .txt в папке
 report [--from Д] [--to Д] [--csv ФАЙЛ]   сводка за период (даты ГГГГ-ММ-ДД)
 patients ФАЙЛ.csv          загрузить справочник пациентов из 1С
+import1c [--file ФАЙЛ]      то же, по умолчанию exchange/spravochnik_pacientov.csv
+export1c [--from Д] [--to Д] [--dir ПАПКА]   выгрузить результаты проверки для 1С (два CSV в exchange/)
 """
+import os
 import argparse
 import sys
 from datetime import date, datetime, timezone
@@ -13,14 +16,13 @@ from pathlib import Path
 from validator.application.patients import parse_patients_csv
 from validator.application.ports import StorageError
 from validator.application.process import process_message
-from validator.application.reports import build_summary, day_range, summary_to_csv
+from validator.application.reports import (STATUS_TEXT, build_summary, day_range, issues_to_csv, results_to_csv,
+                                           summary_to_csv)
 from validator.domain.models import Level
 from validator.domain.rules import ALL_RULES
 from validator.infrastructure.parsers import parse_message
 
 SUFFIXES = {".hl7", ".json", ".txt"}
-STATUS_TEXT = {"accepted": "принято", "accepted_with_warnings": "принято с предупреждениями",
-               "rejected": "отклонено"}
 
 
 def _check_file(path, source, repo, config, out):
@@ -68,6 +70,29 @@ def _report(args, repo, out):
     return 0
 
 
+def _exchange_dir(override=None):
+    return Path(override or os.environ.get("EXCHANGE_DIR") or Path(__file__).resolve().parents[2] / "exchange")
+
+
+def _patients(path, repo, out):
+    patients = parse_patients_csv(Path(path).read_bytes())
+    out("справочник пациентов загружен: %s" % repo.replace_patients(patients))
+    return 0
+
+
+def _export1c(args, repo, out):
+    start, end = day_range(_date(args.date_from), _date(args.date_to), datetime.now(timezone.utc).date())
+    messages, issues = repo.messages_between(start, end), repo.issues_between(start, end)
+    folder = _exchange_dir(args.dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {"rezultaty_proverki.csv": results_to_csv(messages, issues),
+             "oshibki_proverki.csv": issues_to_csv(messages, issues)}
+    for name, content in files.items():
+        (folder / name).write_text(content, encoding="utf-8-sig", newline="")
+        out("выгрузка для 1С: %s" % (folder / name))
+    return 0
+
+
 def _date(text):
     return date.fromisoformat(text) if text else None
 
@@ -84,6 +109,11 @@ def build_parser():
     report.add_argument("--to", dest="date_to")
     report.add_argument("--csv")
     sub.add_parser("patients").add_argument("path")
+    sub.add_parser("import1c").add_argument("--file")
+    export = sub.add_parser("export1c")
+    export.add_argument("--from", dest="date_from")
+    export.add_argument("--to", dest="date_to")
+    export.add_argument("--dir")
     return parser
 
 
@@ -99,9 +129,11 @@ def main(argv=None, repo=None, config=None, out=print):
             return _folder(args, repo, config, out)
         if args.cmd == "report":
             return _report(args, repo, out)
-        patients = parse_patients_csv(Path(args.path).read_bytes())
-        out("справочник пациентов загружен: %s" % repo.replace_patients(patients))
-        return 0
+        if args.cmd == "export1c":
+            return _export1c(args, repo, out)
+        if args.cmd == "import1c":
+            return _patients(args.file or _exchange_dir() / "spravochnik_pacientov.csv", repo, out)
+        return _patients(args.path, repo, out)
     except StorageError as exc:
         out("ОШИБКА: %s" % exc)
         return 1

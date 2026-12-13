@@ -7,3 +7,6 @@ __pycache__/
 *.log
 *.dump
 *.bak
+exchange/spravochnik_pacientov.csv
+exchange/rezultaty_proverki.csv
+exchange/oshibki_proverki.csv
