@@ -44,3 +44,17 @@ def test_every_issue_has_explanation_and_path():
     for case in CASES:
         for issue in run(case["file"]).issues:
             assert issue.path and issue.message and issue.explanation, (case["file"], issue.code)
+
+
+def test_folders_in_cli_order_give_expected_codes():
+    """Как команда folder: сначала папка valid, затем invalid, общее хранилище. Лишнего CON-001 быть не должно."""
+    from validator.application.process import process_message
+    from validator.infrastructure.repositories.memory import InMemoryRepository
+    repo = InMemoryRepository()
+    expected = {c["file"]: c for c in CASES}
+    for folder in ("valid", "invalid"):
+        for path in sorted((ROOT / "samples" / folder).iterdir()):
+            rel = "%s/%s" % (folder, path.name)
+            outcome = process_message(path.read_bytes(), "test", repo, parse_message, ALL_RULES, CONFIG, now=NOW)
+            assert outcome.check.status.value == expected[rel]["status"], rel
+            assert sorted({i.code for i in outcome.check.issues}) == expected[rel]["codes"], rel

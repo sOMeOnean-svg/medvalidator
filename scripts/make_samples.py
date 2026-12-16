@@ -50,10 +50,29 @@ def dump(obj):
     return json.dumps(obj, ensure_ascii=False, indent=2)
 
 
+INVALID_COUNT = [0]
+SHARED = ("MSG0001", "P001", "OBS001", "BND001")
+
+
+def make_unique(raw, n):
+    """Неверные образцы получают свои номера сообщения и идентификаторы: при проверке папки valid,
+    а затем invalid лишняя ошибка CON-001 («повтор номера») не появляется."""
+    utf16 = raw[:2] in (b"\xff\xfe", b"\xfe\xff")
+    text = raw.decode("utf-16") if utf16 else raw.decode("latin-1")
+    for token, repl in (("MSG0001", "MSG%04d" % (100 + n)), ("P001", "P%03d" % (100 + n)),
+                        ("OBS001", "OBS%03d" % (100 + n)), ("BND001", "BND%03d" % (100 + n))):
+        text = text.replace(token, repl)
+    return text.encode("utf-16") if utf16 else text.encode("latin-1")
+
+
 def add(rel, data, status, codes=(), after=None):
     path = ROOT / rel
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    if rel.startswith("invalid/") and after is None:
+        INVALID_COUNT[0] += 1
+        raw = make_unique(raw, INVALID_COUNT[0])
+    path.write_bytes(raw)
     CASES.append({"file": rel, "status": status, "codes": sorted(codes), "after": after})
 
 

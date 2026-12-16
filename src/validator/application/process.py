@@ -9,6 +9,9 @@ from validator.domain.models import CheckResult, Context, Level
 
 log = logging.getLogger("validator")
 
+SPOOLED_TEXT = ("база данных недоступна; результат проверки сохранён во временную папку, "
+                "запишите его в базу командой retry-pending")
+
 
 class SeenIds:
     """Ленивый набор уже принятых номеров сообщений: спрашивает хранилище только о нужном номере."""
@@ -41,6 +44,7 @@ class ProcessResult:
     stored_id: object              # номер записи в хранилище или None, если сохранить не удалось
     check: CheckResult
     storage_error: str = ""
+    spooled: bool = False         # результат записан во временное хранилище и ждёт записи в базу
 
 
 def describe(result, source):
@@ -50,7 +54,7 @@ def describe(result, source):
     return result.message.source, result.message.fmt, result.message.message_id.value
 
 
-def process_message(data, source, repo, parse, rules, config, now=None):
+def process_message(data, source, repo, parse, rules, config, now=None, spool=None):
     now = now or datetime.now(timezone.utc)
     try:
         ctx = Context(now=now, config=config, known_patients=KnownPatients(repo), seen_message_ids=SeenIds(repo))
@@ -60,6 +64,16 @@ def process_message(data, source, repo, parse, rules, config, now=None):
     except StorageError as exc:
         log.error("хранилище недоступно: %s", exc)
         result = check_message(data, source, Context(now=now, config=config), parse, rules)
+        if spool is not None:
+            origin, fmt, control_id = describe(result, source)
+            record = {"source": origin, "fmt": fmt, "control_id": control_id, "status": result.status.value,
+                      "checked_at": now.isoformat(), "issues": [i.as_dict() for i in result.issues]}
+            try:
+                spool.put(record)
+            except OSError as io_exc:
+                log.error("временное хранилище недоступно: %s", io_exc)
+            else:
+                return ProcessResult(None, result, SPOOLED_TEXT, True)
         return ProcessResult(None, result, str(exc))
     errors = sum(1 for i in result.issues if i.level == Level.ERROR)
     log.info("сообщение %s: %s, ошибок %s, предупреждений %s", control_id or "-", result.status.value, errors,

@@ -1,16 +1,16 @@
 {
   "resourceType": "Bundle",
-  "id": "BND001",
+  "id": "BND140",
   "type": "collection",
   "entry": [
     {
       "resource": {
         "resourceType": "Patient",
-        "id": "P001",
+        "id": "P140",
         "identifier": [
           {
             "system": "urn:hosp:patient",
-            "value": "P001"
+            "value": "P140"
           }
         ],
         "name": [
@@ -28,7 +28,7 @@
     {
       "resource": {
         "resourceType": "Observation",
-        "id": "OBS001",
+        "id": "OBS140",
         "status": "final",
         "code": {
           "coding": [

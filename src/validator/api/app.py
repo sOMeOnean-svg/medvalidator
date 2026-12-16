@@ -24,10 +24,11 @@ def outcome_to_dict(outcome):
         "issues": [issue.as_dict() for issue in check.issues],
         "stored": outcome.stored_id is not None,
         "storage_error": outcome.storage_error or None,
+        "spooled": outcome.spooled,
     }
 
 
-def create_app(repo, config, parse, rules):
+def create_app(repo, config, parse, rules, spool=None):
     app = FastAPI(title="Валидатор медицинских данных HL7/FHIR")
 
     @app.exception_handler(StorageError)
@@ -40,7 +41,7 @@ def create_app(repo, config, parse, rules):
 
     @app.post("/validate")
     async def validate(request: Request, source: str = ""):
-        outcome = process_message(await request.body(), source, repo, parse, rules, config)
+        outcome = process_message(await request.body(), source, repo, parse, rules, config, spool=spool)
         return JSONResponse(outcome_to_dict(outcome), status_code=503 if outcome.storage_error else 200)
 
     @app.get("/messages/{message_pk}")

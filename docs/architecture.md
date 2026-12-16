@@ -20,13 +20,13 @@ flowchart LR
 |------|-------|------------|------------|
 | domain | `src/validator/domain/` | `Message`, `Issue`, `Context`, правила, движок | никого |
 | application | `src/validator/application/` | сценарии: проверить сообщение, отчёт за период, справочник пациентов | domain |
-| infrastructure | `src/validator/infrastructure/` | парсеры HL7 и FHIR, чтение настроек, репозиторий, отчёты | domain, application |
+| infrastructure | `src/validator/infrastructure/` | парсеры HL7 и FHIR, чтение настроек, репозиторий, временное хранилище результатов (`spool.py`), отчёты | domain, application |
 | api | `src/validator/api/` | маршруты FastAPI | application, domain |
 
 Новое правило добавляется функцией `(message, ctx) -> [Issue]` в список правил: остальные слои не меняются.
 Диапазоны и единицы живут в `config/ranges.yaml`.
 
-## Интерфейсы (план)
+## Интерфейсы
 | Метод | Путь | Назначение |
 |-------|------|------------|
 | POST | `/validate` | проверить HL7 или FHIR (тело запроса, параметр `source`) |

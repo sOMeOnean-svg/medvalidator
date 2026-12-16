@@ -37,6 +37,18 @@ class PatientRecord:
     gender: str = ""
 
 
+class Spool(Protocol):
+    """Временное хранилище результатов, которые не удалось записать в базу (она была недоступна)."""
+
+    def put(self, record) -> str: ...
+
+    def pending(self) -> list: ...
+
+    def read(self, token) -> dict: ...
+
+    def remove(self, token) -> None: ...
+
+
 class Repository(Protocol):
     def save_message(self, source, fmt, control_id, status, issues) -> int: ...
 
