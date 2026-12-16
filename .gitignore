@@ -10,3 +10,4 @@ __pycache__/
 exchange/spravochnik_pacientov.csv
 exchange/rezultaty_proverki.csv
 exchange/oshibki_proverki.csv
+exchange/pending/

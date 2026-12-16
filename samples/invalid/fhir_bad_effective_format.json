@@ -12,7 +12,7 @@
     ]
   },
   "subject": {
-    "reference": "Patient/P001"
+    "reference": "Patient/P142"
   },
   "effectiveDateTime": "вчера",
   "valueQuantity": {

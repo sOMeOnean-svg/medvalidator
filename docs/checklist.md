@@ -14,7 +14,7 @@
 | Обмен с 1С: результаты в 1С, справочник пациентов из 1С | `cli.py` (import1c, export1c), `onec/`, `docs/1c_exchange.md` | `tests/test_exchange.py`, `scripts/emulate_1c.py` |
 | Тесты: каждое правило (верно, неверно, граница) | `tests/test_rules.py` | `pytest -v` |
 | Невалидные сообщения: нет поля, диапазон, единицы, кодировка, обрезанное, битый JSON, пустой файл, дубликат | `samples/invalid/`, `samples/expected.json` | `tests/test_samples.py` (проверяет все образцы) |
-| Отказ базы: понятное сообщение, данные не теряются | `StorageError`, `process_message`, ответ 503 | `tests/test_process.py`, `tests/test_api.py` |
+| Отказ базы: понятное сообщение, данные не теряются | `StorageError`, `process_message`, ответ 503 | `tests/test_process.py`, `tests/test_api.py`, `tests/test_spool.py` (результат сохраняется в `exchange/pending`, команда `retry-pending`) |
 | Слои; новое правило без правки остального | `scripts/show_layers.py`, реестр `ALL_RULES` | `tests/test_layers.py` |
 | Секреты не в репозитории; ПДн не в журнале | `.gitignore`, `.env.example`; журнал: номер сообщения и коды | `git status` без `.env`; `grep` по логам |
 | Docker Compose | `Dockerfile`, `docker-compose.yml` | `docker compose up -d --build` |

@@ -1,6 +1,6 @@
 {
   "resourceType": "Observation",
-  "id": "OBS001",
+  "id": "OBS136",
   "code": {
     "coding": [
       {
@@ -11,7 +11,7 @@
     ]
   },
   "subject": {
-    "reference": "Patient/P001"
+    "reference": "Patient/P136"
   },
   "effectiveDateTime": "2026-12-12T10:00:00Z",
   "valueQuantity": {

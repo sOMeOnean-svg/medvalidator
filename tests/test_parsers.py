@@ -64,3 +64,30 @@ def test_mllp_framing_is_ignored():
     framed = b"\x0b" + read("valid/oru_r01.hl7") + b"\x1c\r"
     result = parse_message(framed)
     assert result.issues == () and result.message.message_id.value == "MSG0001"
+
+
+def test_empty_bundle_is_rejected():
+    data = b'{"resourceType":"Bundle","type":"collection","entry":[]}'
+    result = parse_message(data)
+    assert result.message is None
+    assert any(i.code == "PRS-004" for i in result.issues)
+
+
+def test_fhir_null_byte_in_id_is_rejected():
+    data = b'{"resourceType":"Patient","id":"P\x001","gender":"male"}'
+    result = parse_message(data)
+    assert result.message is None
+    assert any(i.code in ("ENC-004", "PRS-003") for i in result.issues)
+
+
+def test_fhir_coding_prefers_known_loinc():
+    data = (
+        b'{"resourceType":"Observation","status":"final",'
+        b'"code":{"coding":[{"system":"http://example.org","code":"local"},'
+        b'{"system":"http://loinc.org","code":"8867-4"}]},'
+        b'"valueQuantity":{"value":72,"unit":"/min"},'
+        b'"subject":{"reference":"Patient/P001"}}'
+    )
+    msg = parse_message(data).message
+    assert msg is not None
+    assert msg.observations[0].code.value == "8867-4"

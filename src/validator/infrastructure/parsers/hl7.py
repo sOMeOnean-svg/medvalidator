@@ -88,24 +88,29 @@ def parse_hl7(data, source=""):
         return _fail(*issues, _err("PRS-002", "message", "сообщение обрезано или неполно: нет %s" % ", ".join(missing),
                                    "В ORU^R01 обязательны сегменты MSH, PID и хотя бы один OBX."))
     msh = next(s for s in segments if s[0] == "MSH")
-    pid = next(s for s in segments if s[0] == "PID")
     msg_type = _field(msh, 9).strip()
     if msg_type and msg_type.split("^")[:2] != ["ORU", "R01"]:
         return _fail(*issues, _err("PRS-004", "MSH-9", "неподдерживаемый тип сообщения %s" % msg_type,
                                    "Принимается только ORU^R01."))
-    patient_id = _comp(_field(pid, 3), 1)
-    patient = PatientData(
-        identifier=_item("PID-3", patient_id), family=_item("PID-5.1", _comp(_field(pid, 5), 1)),
-        given=_item("PID-5.2", _comp(_field(pid, 5), 2)), birth_date=_item("PID-7", _field(pid, 7)),
-        gender=_item("PID-8", _field(pid, 8)))
+    patients = []
+    for i, pid in enumerate((s for s in segments if s[0] == "PID"), 1):
+        prefix = "PID" if i == 1 else "PID[%s]" % i
+        patient_id = _comp(_field(pid, 3), 1)
+        patients.append(PatientData(
+            identifier=_item("%s-3" % prefix, patient_id),
+            family=_item("%s-5.1" % prefix, _comp(_field(pid, 5), 1)),
+            given=_item("%s-5.2" % prefix, _comp(_field(pid, 5), 2)),
+            birth_date=_item("%s-7" % prefix, _field(pid, 7)),
+            gender=_item("%s-8" % prefix, _field(pid, 8))))
+    primary_id = patients[0].identifier.value if patients else ""
     observations = []
     for i, obx in enumerate((s for s in segments if s[0] == "OBX"), 1):
         observations.append(ObservationData(
             code=_item("OBX[%s]-3" % i, _comp(_field(obx, 3), 1)), value=_item("OBX[%s]-5" % i, _field(obx, 5)),
             unit=_item("OBX[%s]-6" % i, _field(obx, 6)), status=_item("OBX[%s]-11" % i, _field(obx, 11)),
-            subject=_item("PID-3", patient_id), effective=_item("OBX[%s]-14" % i, _field(obx, 14))))
+            subject=_item("PID-3", primary_id), effective=_item("OBX[%s]-14" % i, _field(obx, 14))))
     origin = source or "/".join(v for v in (_field(msh, 3).strip(), _field(msh, 4).strip()) if v)
     message = Message(fmt="hl7", source=origin or "unknown", message_id=_item("MSH-10", _field(msh, 10)),
                       message_type=_item("MSH-9", msg_type), charset=_item("MSH-18", _declared_charset(data)),
-                      patients=(patient,), observations=tuple(observations), has_obr="OBR" in names)
+                      patients=tuple(patients), observations=tuple(observations), has_obr="OBR" in names)
     return ParseResult(message, tuple(issues))

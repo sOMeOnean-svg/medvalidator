@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-medvalidator}
       POSTGRES_USER: ${DB_USER:-medvalidator}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"            # чтобы подключаться из PyCharm (Database); если порт занят: "15432:5432"
+      - "5432:5432"            # чтобы подключаться из Visual Studio Code (расширение Database) или psql; если порт занят: "15432:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
       - ./db:/sql:ro           # SQL-файлы проекта видны в контейнере: psql -f /sql/queries.sql
@@ -23,7 +23,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:-medvalidator}
       DB_USER: ${DB_USER:-medvalidator}
-      DB_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в файле .env}
+      DB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "8000:8000"
     volumes:

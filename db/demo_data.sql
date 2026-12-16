@@ -1,17 +1,22 @@
--- Демонстрационные данные для запросов. Скрипт можно запускать повторно: прежний демо-прогон удаляется.
-DELETE FROM validation_run WHERE file_name = 'demo.xlsx';
+-- Демонстрационные данные под текущую схему. Можно запускать повторно.
+-- Удаляем только ранее вставленные демо-записи по control_id.
 
-WITH run AS (
-    INSERT INTO validation_run (file_name, patient_rows, observation_rows, error_count)
-    VALUES ('demo.xlsx', 3, 4, 4)
-    RETURNING id
-)
-INSERT INTO validation_error (run_id, rule_code, sheet, row_num, column_name, message)
-SELECT run.id, v.rule_code, v.sheet, v.row_num, v.column_name, v.message
-FROM run,
-     (VALUES
-        ('REQ-002', 'Пациент', 3, 'last_name', 'не заполнена фамилия'),
-        ('RNG-001', 'Пациент', 4, 'birth_date', 'дата рождения в будущем'),
-        ('RNG-101', 'Наблюдение', 2, 'value', 'значение 720 вне диапазона [20; 300]'),
-        ('REF-101', 'Наблюдение', 5, 'loinc_code', 'неизвестный код 0000-0')
-     ) AS v(rule_code, sheet, row_num, column_name, message);
+DELETE FROM validation_error
+WHERE message_pk IN (SELECT id FROM message WHERE control_id LIKE 'DEMO-%');
+
+DELETE FROM message WHERE control_id LIKE 'DEMO-%';
+
+INSERT INTO message (source, fmt, control_id, status, received_at) VALUES
+    ('lab', 'hl7', 'DEMO-OK-001', 'accepted', now() - interval '2 hours'),
+    ('lab', 'hl7', 'DEMO-WARN-001', 'accepted_with_warnings', now() - interval '1 hour'),
+    ('api', 'fhir', 'DEMO-REJ-001', 'rejected', now() - interval '30 minutes');
+
+INSERT INTO validation_error (message_pk, rule_code, level, path, message, explanation)
+SELECT m.id, v.rule_code, v.level, v.path, v.message, v.explanation
+FROM message m
+JOIN (VALUES
+    ('DEMO-WARN-001', 'WRN-001', 'warning', 'OBR', 'нет сегмента OBR', 'В ORU^R01 желателен сегмент OBR.'),
+    ('DEMO-REJ-001', 'REQ-007', 'error', 'Patient.gender', 'не заполнен пол', 'Укажите Patient.gender.'),
+    ('DEMO-REJ-001', 'RNG-002', 'error', 'Observation.valueQuantity.value', 'значение вне диапазона', 'Пульс должен быть от 20 до 250.')
+) AS v(control_id, rule_code, level, path, message, explanation)
+  ON m.control_id = v.control_id;
