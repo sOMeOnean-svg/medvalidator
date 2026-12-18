@@ -91,3 +91,33 @@ def test_fhir_coding_prefers_known_loinc():
     msg = parse_message(data).message
     assert msg is not None
     assert msg.observations[0].code.value == "8867-4"
+
+
+def test_hl7_null_byte_is_rejected():
+    data = read("valid/oru_r01.hl7").replace("Иванов".encode(), "Ив\x00анов".encode())
+    result = parse_message(data)
+    assert result.message is None
+    assert [i.code for i in result.issues] == ["ENC-004"]
+
+
+def test_json_array_gives_prs_003():
+    result = parse_message(b"[1, 2]")
+    assert result.message is None
+    assert result.issues[0].code == "PRS-003"
+
+
+def test_fhir_lone_surrogate_is_rejected():
+    data = b'{"resourceType":"Patient","id":"P\\ud800","gender":"male"}'
+    result = parse_message(data)
+    assert result.message is None
+    assert [i.code for i in result.issues] == ["ENC-004"]
+
+
+def test_fhir_component_pressure_is_parsed():
+    data = (b'{"resourceType":"Observation","id":"O1","status":"final",'
+            b'"subject":{"reference":"Patient/P001"},"code":{"coding":[{"code":"85354-9"}]},'
+            b'"component":[{"code":{"coding":[{"code":"8480-6"}]},"valueQuantity":{"value":120,"unit":"mm[Hg]"}},'
+            b'{"code":{"coding":[{"code":"8462-4"}]},"valueQuantity":{"value":80,"unit":"mm[Hg]"}}]}')
+    msg = parse_message(data).message
+    assert [o.code.value for o in msg.observations] == ["8480-6", "8462-4"]
+    assert [o.value.value for o in msg.observations] == ["120", "80"]

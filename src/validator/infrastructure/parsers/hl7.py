@@ -77,6 +77,9 @@ def _segments(text):
 def parse_hl7(data, source=""):
     if not data.strip():
         return _fail(_err("PRS-001", "message", "сообщение пусто", "Файл или тело запроса не содержит данных."))
+    if b"\x00" in data:
+        return _fail(_err("ENC-004", "message", "управляющий символ (нулевой байт) в данных",
+                          "Сообщение не должно содержать нулевой байт (\\x00): его нельзя сохранить в базе."))
     issues = []
     text = _decode(data, _declared_charset(data), issues)
     if text is None:
