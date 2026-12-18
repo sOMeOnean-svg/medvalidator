@@ -7,7 +7,7 @@
 | Приём файлом, папкой, через HTTP | `cli.py` (file, folder), `api/app.py` (`POST /validate`) | `python -m validator.cli folder samples/valid` |
 | Обязательные поля, формат, дата не в будущем, пациент существует, повтор номера | `domain/rules/required.py`, `values.py`, `consistency.py` | `docs/rules.md`, `tests/test_rules.py` |
 | Диапазоны в файле настроек, единицы, верхнее > нижнего | `config/ranges.yaml`, `values.py` | `tests/test_config.py`, `tests/test_rules.py` |
-| Кодировки (MSH-18, «кракозябры», управляющие символы, смесь алфавитов, JSON только UTF-8) | `parsers/hl7.py`, `rules/encoding.py` | образцы `samples/invalid/*enc*`, `hl7_mojibake`, `hl7_not_utf8` |
+| Кодировки (MSH-18, «кракозябры», управляющие символы и нулевой байт, смесь алфавитов, JSON только UTF-8) | | tests/test_parsers.py (test_hl7_null_byte_is_rejected, test_fhir_escaped_null_in_json_string_is_rejected) |
 | Ошибка: поле, код, уровень, пояснение; три статуса | `domain/models.py`, `engine.py` | `tests/test_engine.py`, ответ `POST /validate` |
 | Отклонённые сообщения не теряются | `application/process.py`, таблицы `message`, `validation_error` | `tests/test_process.py` |
 | Отчёт за период, частые ошибки, по источникам, CSV | `application/reports.py`, `GET /reports/summary(.csv)` | `tests/test_reports.py` |

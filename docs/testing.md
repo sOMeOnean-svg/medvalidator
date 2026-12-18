@@ -6,8 +6,8 @@
 
 | Проверка | Команда | Ожидаемый результат |
 |---|---|---|
-| Автотесты без базы данных | `pytest -v` | `214 passed, 5 skipped` (5 тестов с базой пропущены) |
-| Автотесты вместе с базой PostgreSQL | см. раздел 3 | `219 passed`, пропусков нет |
+| Автотесты без базы данных | `pytest -v` | `218 passed, 5 skipped` (5 тестов с базой пропущены) |
+| Автотесты вместе с базой PostgreSQL | см. раздел 3 | `223 passed`, пропусков нет |
 | Стиль кода | `flake8 src scripts tests migrations` | пустой вывод, код возврата 0 |
 | Покрытие кода | `pytest --cov=src/validator` | около 94 % (с базой) |
 | Ручная приёмка | раздел 5 | результаты по таблице раздела 5 |
@@ -37,7 +37,7 @@ $env:PYTHONPATH = "src"                    # Linux/macOS: export PYTHONPATH=src
 Вариант A: `docker compose run --rm --no-deps app pytest -v`
 Вариант B: `pytest -v`
 
-Ожидается: `206 passed, 5 skipped`. Пропущенные тесты - это интеграционные тесты с базой (`tests/test_db_integration.py`, `tests/test_db_schema.py`), они включаются переменной `RUN_DB_TESTS=1`.
+Ожидается: `218 passed, 5 skipped`. Пропущенные тесты - это интеграционные тесты с базой (`tests/test_db_integration.py`, `tests/test_db_schema.py`), они включаются переменной `RUN_DB_TESTS=1`.
 
 ### 3.2 Вместе с PostgreSQL
 
@@ -54,7 +54,7 @@ $env:DB_USER="medvalidator"; $env:DB_PASSWORD="ваш_пароль"; $env:RUN_DB
 alembic upgrade head
 pytest -v
 ```
-Ожидается: `219 passed`. Тесты с базой создают и удаляют только свои записи, но запускайте их на учебной базе, а не на рабочей.
+Ожидается: `223 passed`. Тесты с базой создают и удаляют только свои записи, но запускайте их на учебной базе, а не на рабочей.
 
 ### 3.3 Один файл или один тест
 ```

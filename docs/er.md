@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Схема создаётся миграциями Alembic (`migrations/versions/0001_initial.py`, `0002_messages.py`). Картинка: `docs/er.png`.
+Схема создаётся миграциями Alembic (`migrations/versions/0001_initial.py`, `0002_messages.py`, `0003_effective_date_rules.py`).
 
 ```mermaid
 erDiagram

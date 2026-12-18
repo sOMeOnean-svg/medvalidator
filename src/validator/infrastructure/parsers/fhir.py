@@ -27,6 +27,17 @@ def _dict(value):
     return value if isinstance(value, dict) else {}
 
 
+def _has_bad_char(node):
+    """Символ с кодом 0 или одиночный суррогат в любой строке документа: в PostgreSQL их не записать."""
+    if isinstance(node, str):
+        return "\x00" in node or any("\ud800" <= ch <= "\udfff" for ch in node)
+    if isinstance(node, dict):
+        return any(_has_bad_char(k) or _has_bad_char(v) for k, v in node.items())
+    if isinstance(node, list):
+        return any(_has_bad_char(v) for v in node)
+    return False
+
+
 def _first(value):
     if isinstance(value, list):
         return value[0] if value else None
@@ -36,15 +47,7 @@ def _first(value):
 def _text(value):
     if value is None or isinstance(value, (dict, list)):
         return ""
-    text = str(value).strip()
-    # PostgreSQL text не принимает нулевой байт — отклоняем на этапе разбора
-    if "\x00" in text:
-        return "\x00"  # маркер для последующей проверки
-    return text
-
-
-def _has_null(value):
-    return value == "\x00" or (isinstance(value, str) and "\x00" in value)
+    return str(value).strip()
 
 
 def _patient(res):
@@ -65,7 +68,7 @@ def _pick_code(coding_list):
     codes = []
     for c in coding_list:
         code = _text(_dict(c).get("code"))
-        if code and not _has_null(code):
+        if code:
             codes.append(code)
     for code in codes:
         if code in KNOWN_LOINC:
@@ -145,15 +148,15 @@ def parse_fhir(data, source=""):
         return _fail(_err("PRS-003", "message", "JSON не разбирается", "Файл повреждён или обрезан."))
     if not isinstance(doc, dict):
         return _fail(_err("PRS-003", "message", "ожидался объект JSON", "Верхний уровень должен быть объектом."))
+    if _has_bad_char(doc):
+        return _fail(_err("ENC-004", "message", "управляющий символ (нулевой код) в данных",
+                          "FHIR JSON не должен содержать символ с кодом 0, "
+                          "в том числе записанный как \\u0000."))
     kind = doc.get("resourceType")
     if kind not in SUPPORTED:
         return _fail(_err("PRS-004", "resourceType", "неподдерживаемый тип ресурса %s" % _text(kind),
                           "Принимаются Patient, Observation и Bundle."))
     # id с нулевым символом
-    raw_id = doc.get("id")
-    if isinstance(raw_id, str) and "\x00" in raw_id:
-        return _fail(_err("ENC-004", "%s.id" % kind, "управляющий символ в id ресурса",
-                          "Идентификатор ресурса не должен содержать нулевой байт."))
     if kind == "Bundle":
         entries = doc.get("entry") if isinstance(doc.get("entry"), list) else []
         resources = [_dict(e).get("resource") for e in entries]
